@@ -1,6 +1,7 @@
 ## 1.准备工作
 
-### 环境  
+### 介绍  
+> kubernetes 安装有多种选择，本文档描述的集群安装具备如下,每个插件都是多次测试后选择，有稳定性强特点：  
 1. Centos 7.6 以上   
 2. Kubernetes 1.16.0    
 * Docker 18.09.7    
@@ -23,20 +24,14 @@
 ### 系统环境配置    
 
 > 关闭swap分区、firewalld、开启时间同步   
-
-> 安装基础工具  
-```shell
-yum install epel-release -y && yum makecache && yum install bash-completion net-tools lrzsz telnet htop iftop iotop atop vim -y 
-```
-
 > 修改主机名  
-
-`hostnamectl set-hostname k8s-master-1`  
-
+```
+hostnamectl set-hostname k8s-master-1
+```
 > 关闭 Selinux  
-
-`sed -i 's/^SELINUX=.*/SELINUX=disabled/' /etc/selinux/config && setenforce 0`
-
+```
+sed -i 's/^SELINUX=.*/SELINUX=disabled/' /etc/selinux/config && setenforce 0
+```
 > 修改/etc/hosts
 ```
 10.23.0.69 k8s-master-1
@@ -67,13 +62,14 @@ chmod 755 /etc/sysconfig/modules/ipvs.modules && bash /etc/sysconfig/modules/ipv
 
 ## 2. 服务安装
 
-### 安装docker并启动  
+### 安装docker
+使用阿里云脚本安装docker1.18,并启动  
 ```
 curl -fsSL https://get.docker.com | bash -s docker --mirror Aliyun 
 systemctl enable docker && systemctl start docker
 ```
 
-> 配置daemon.json
+配置daemon.json
 ```json
 cat /etc/docker/daemon.json
 {
@@ -89,14 +85,10 @@ cat /etc/docker/daemon.json
   "registry-mirrors": ["https://uyah70su.mirror.aliyuncs.com"]
 }
 ```  
-
-
 加载并重启
 ```
 systemctl daemon-reload && systemctl restart docker
 ```
-
-
 
 ### 安装kubeadm、kubelet、kubectl  
 配置kubernetes阿里云yum源
@@ -115,9 +107,9 @@ yum install -y kubelet-1.16.0-0 kubeadm-1.16.0-0 kubectl-1.16.0-0 --disableexclu
 ```
 
 设置开机启动（先不要启动服务，否则报错，初始化后会自动启动） 
-
-`systemctl enable kubelet.service`  
-
+```
+systemctl enable kubelet.service
+```
 ## 3. 初始化第一个master节点
 
 添加host记录
@@ -144,11 +136,11 @@ featureGates:
 mode: ipvs
 ```
 
-> 下载初始化所需的镜像  
+### 下载初始化所需的镜像  
 ```
 kubeadm config images pull --config kubeadm-config.yaml
 ```
-> 执行初始化  
+执行初始化  
 ```
 kubeadm init --config=kubeadm-config.yaml --upload-certs
 ```
@@ -208,7 +200,7 @@ kube-scheduler-k8s-master-1            1/1     Running   0          6m17s   10.2
 ```
 wget https://raw.githubusercontent.com/coreos/flannel/master/Documentation/kube-flannel.yml`
 ```
-##修改配置网络
+修改配置网络
 ```
 "Network": "179.20.0.0/16",
 ```
