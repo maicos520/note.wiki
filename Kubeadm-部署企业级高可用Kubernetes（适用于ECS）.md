@@ -11,7 +11,7 @@
 4. 多个 worker 组成工作节点集群，通过外网SLB实现负载均衡   
 
 ### 拓扑图  
-![拓扑图](https://gitee.com/maicos/kubernetes/blob/master/kubernetes.png)
+![拓扑图](https://img-blog.csdnimg.cn/20200212175208110.png)
 ### 主机配置  
 |实例名称|实例IP|备注|
 |----|----|----|
