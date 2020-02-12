@@ -67,7 +67,7 @@ chmod 755 /etc/sysconfig/modules/ipvs.modules && bash /etc/sysconfig/modules/ipv
 
 ## 2. 服务安装
 
-> 安装docker并启动  
+### 安装docker并启动  
 ```
 curl -fsSL https://get.docker.com | bash -s docker --mirror Aliyun 
 systemctl enable docker && systemctl start docker
@@ -91,12 +91,12 @@ cat /etc/docker/daemon.json
 ```  
 
 
-> 加载并重启
+加载并重启
+```
+systemctl daemon-reload && systemctl restart docker
+```
 
-`systemctl daemon-reload && systemctl restart docker`
-
-
-> 配置kubernetes阿里云yum源
+配置kubernetes阿里云yum源
 
 ```shell
 cat  /etc/yum.repos.d/kubenetes.repo 
@@ -107,22 +107,22 @@ enabled=1
 gpgcheck=0
 ```
 
-> 查看k8s版本，并安装
+### 安装kubeadm、kubelet、kubectl
 ```
-yum list kubeadm-1.16*
 yum install -y kubelet-1.16.0-0 kubeadm-1.16.0-0 kubectl-1.16.0-0 --disableexcludes=kubernetes
 ```
 
-> 设置开机启动（先不要启动服务，否则报错，初始化后会自动启动） 
+设置开机启动（先不要启动服务，否则报错，初始化后会自动启动） 
 
 `systemctl enable kubelet.service`  
 
 ## 3. 初始化第一个master节点
 
-> 添加host记录
-`echo "127.0.0.1 apiserver.k8s" >> /etc/hosts`
-
-> 创建初始化文件  
+添加host记录
+```
+echo "127.0.0.1 apiserver.k8s" >> /etc/hosts
+```
+创建初始化文件  
 ```shell
 cat > kubeadm-config.yaml <<EOF
 apiVersion: kubeadm.k8s.io/v1beta2
@@ -144,14 +144,15 @@ mode: ipvs
 ```
 
 > 下载初始化所需的镜像  
-
-`kubeadm config images pull --config kubeadm-config.yaml`
-
+``
+kubeadm config images pull --config kubeadm-config.yaml
+```
 > 执行初始化  
 ```
 kubeadm init --config=kubeadm-config.yaml --upload-certs
-##初始化出现下面内容及成功
-
+```
+> 初始化出现下面内容及成功,第一个join用于初始化master节点，第二个join用于初始化worker节点
+```
 Your Kubernetes control-plane has initialized successfully!
 
 To start using your cluster, you need to run the following as a regular user:
@@ -166,7 +167,6 @@ Run "kubectl apply -f [podnetwork].yaml" with one of the options listed at:
 
 You can now join any number of the control-plane node running the following command on each as root:
 
-##用于初始化master节点
 
   kubeadm join apiserver.k8s:6443 --token jjo28g.q573caofz5i9ef02 \
     --discovery-token-ca-cert-hash sha256:7b5a619a9270ec7c5843679c4bf1021ac4da5e61a3118a298c7c04e66d26e66a \
@@ -178,7 +178,6 @@ As a safeguard, uploaded-certs will be deleted in two hours; If necessary, you c
 
 Then you can join any number of worker nodes by running the following on each as root:
 
-##用于初始化worker节点
 
 kubeadm join apiserver.k8s:6443 --token jjo28g.q573caofz5i9ef02 \
     --discovery-token-ca-cert-hash sha256:7b5a619a9270ec7c5843679c4bf1021ac4da5e61a3118a298c7c04e66d26e66a 
@@ -202,18 +201,23 @@ kube-proxy-rw96m                       1/1     Running   0          7m12s   10.2
 kube-scheduler-k8s-master-1            1/1     Running   0          6m17s   10.23.0.69   k8s-master-1   <none>           <none>
 ```
 
-安装CNI网络插件，支持coredns启动（这里使用flannel）  
-```
-##下载yml文件
-wget https://raw.githubusercontent.com/coreos/flannel/master/Documentation/kube-flannel.yml
+### 安装CNI网络插件，支持coredns启动（这里使用flannel）  
 
-##修改网络
+> 下载yml文件  
+```
+wget https://raw.githubusercontent.com/coreos/flannel/master/Documentation/kube-flannel.yml`
+```
+##修改配置网络
+```
 "Network": "179.20.0.0/16",
+```
+创建flannel网络
+```
 kubectl apply -f kube-flannel.yml
 ```
 ## 4. 初始化第二，第三个master节点
 
-> 在master2,master3上执行
+在master2,master3上执行
 ```
 ##添加host记录
 echo "127.0.0.1 apiserver.k8s" >> /etc/hosts
@@ -301,10 +305,10 @@ I0210 02:43:15.059447       1 server.go:529] Version: v1.16.0
 
 ## 5. 初始化worker节点
 
-添加host记录
+添加host记录  
 `echo "10.23.0.87 apiserver.k8s" >> /etc/hosts`
 
-执行worker节点的 join 命令即可，使用命令kubeadm token create --print-join-command重新获取。
+执行worker节点的 join 命令即可，使用命令kubeadm token create --print-join-command重新获取。  
 ```
 kubeadm join apiserver.k8s:6443 --token uxafy2.8ri0m2jibivycllh     --discovery-token-ca-cert-hash sha256:7b5a619a9270ec7c5843679c4bf1021ac4da5e61a3118a298c7c04e66d26e66a
 ```  
@@ -326,10 +330,6 @@ k8s-master-3   Ready    master   42h     v1.16.0
 k8s-worker-1   Ready    <none>   6m11s   v1.16.0
 ```  
 
-在master1上执行  
-
-`kubectl delete node k8s-worker-1`
-
 ## 6. Ingress Controller  
 
 在master节点上  
@@ -338,10 +338,11 @@ k8s-worker-1   Ready    <none>   6m11s   v1.16.0
 
 创建ingress公网SLB ，监听端口：80，443，后端服务：所有worker节点（开启SOURCE_ADDRESS 会话保持）  
 
-> 配置域名解析：将域名 test.weibobuy.com 解析到公网SLB地址  
+> 配置域名解析：将域名 test.myk8s.com 解析到公网SLB地址  
 
 ## 7. 测试集群应用（以tomcat为例）
-创建dedeployment  
+
+### 创建dedeployment  
 `kubectl apply -f deployment/deployment-tomcat.yaml`  
 ```json
 ---
@@ -387,7 +388,8 @@ spec:
     serviceName: service-tomcat
     servicePort: 8080
 ```
-创建ingress  
+
+### 创建ingress  
 
 `kubectl apply -f ingress/ingress-tomcat.yaml`  
 ```json 
@@ -397,7 +399,7 @@ metadata:
   name: ingress-tomcat
 spec:
   rules:
-  - host: test.weibobuy.com
+  - host: test.myk8s.com
     http:
       paths:
       - path:
@@ -405,6 +407,7 @@ spec:
           serviceName: service-tomcat
           servicePort: 8080
 ```  
+
 看ingress是否创建成功  
 ```shell
 [root@k8s-master-1 ~]# kubectl describe ingresses.
@@ -415,10 +418,10 @@ Default backend:  default-http-backend:80 (<none>)
 Rules:
   Host               Path  Backends
   ----               ----  --------
-  test.k8s.com  
+  test.myk8s.com  
                         service-tomcat:8080 (179.20.3.7:8080,179.20.3.8:8080)
 Annotations:
-  kubectl.kubernetes.io/last-applied-configuration:  {"apiVersion":"extensions/v1beta1","kind":"Ingress","metadata":{"annotations":{},"name":"ingress-tomcat","namespace":"default"},"spec":{"rules":[{"host":"test.weibobuy.com","http":{"paths":[{"backend":{"serviceName":"service-tomcat","servicePort":8080},"path":null}]}}]}}
+  kubectl.kubernetes.io/last-applied-configuration:  {"apiVersion":"extensions/v1beta1","kind":"Ingress","metadata":{"annotations":{},"name":"ingress-tomcat","namespace":"default"},"spec":{"rules":[{"host":"test.myk8s.com","http":{"paths":[{"backend":{"serviceName":"service-tomcat","servicePort":8080},"path":null}]}}]}}
 
 Events:  <none>
 ```
@@ -436,7 +439,7 @@ k8s-master-1   NotReady   master   3d15h   v1.16.0
 k8s-master-2   Ready      master   3d15h   v1.16.0
 k8s-master-3   Ready      master   3d15h   v1.16.0
 k8s-worker-1   Ready      <none>   44h     v1.16.0
-[root@k8s-master-3 ~]# curl -I test.weibobuy.com
+[root@k8s-master-3 ~]# curl -I test.myk8s.com
 HTTP/1.1 200 OK
 Date: Wed, 12 Feb 2020 03:17:31 GMT
 Content-Type: text/html;charset=UTF-8
@@ -449,7 +452,7 @@ Set-Cookie: SERVERID=668f1fc010a1560f1a6962e4c40b0c6a|1581477451|1581477451;Path
 ```
 [root@k8s-master-3 ~]# kubectl get node
 Error from server: etcdserver: request timed out
-[root@k8s-master-3 ~]# curl -I test.weibobuy.com
+[root@k8s-master-3 ~]# curl -I test.myk8s.com
 HTTP/1.1 200 OK
 Date: Wed, 12 Feb 2020 03:18:59 GMT
 Content-Type: text/html;charset=UTF-8
