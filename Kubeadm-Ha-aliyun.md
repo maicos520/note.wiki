@@ -1,3 +1,4 @@
+# Kubeadm 部署企业级高可用Kubernetes（适用于ECS）  
 ## 1.准备工作
 
 ### 介绍  
@@ -211,11 +212,14 @@ kubectl apply -f kube-flannel.yml
 ## 4. 初始化第二，第三个master节点
 
 在master2,master3上执行
-```
-##添加host记录
-echo "127.0.0.1 apiserver.k8s" >> /etc/hosts
 
-##执行mster的 join 命令即可，使用命令kubeadm token create --print-join-command重新获取。
+> 添加host记录  
+```
+echo "127.0.0.1 apiserver.k8s" >> /etc/hosts
+```
+
+执行mster的 join 命令即可，使用命令kubeadm token create --print-join-command重新获取。
+```
 kubeadm join apiserver.k8s:6443 --token jjo28g.q573caofz5i9ef02 \
     --discovery-token-ca-cert-hash sha256:7b5a619a9270ec7c5843679c4bf1021ac4da5e61a3118a298c7c04e66d26e66a \
     --control-plane --certificate-key 81e3f41062e3a039c31339f25d7dac4a4f7b8bc8adbc278014919ed4615bede3
@@ -453,4 +457,3 @@ Connection: keep-alive
 Vary: Accept-Encoding
 Set-Cookie: SERVERID=668f1fc010a1560f1a6962e4c40b0c6a|1581477539|1581477539;Path=/
 ```
-
