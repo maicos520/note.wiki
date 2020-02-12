@@ -58,7 +58,7 @@ chmod 755 /etc/sysconfig/modules/ipvs.modules && bash /etc/sysconfig/modules/ipv
 ```
 
 ### 创建ApiServer的SLB
-> 开启 按源地址保持会话  
+> 监听端口：6443，后端服务：所有Master节点（开启SOURCE_ADDRESS 会话保持）
 
 
 ## 2. 服务安装
