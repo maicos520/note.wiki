@@ -96,9 +96,11 @@ cat /etc/docker/daemon.json
 systemctl daemon-reload && systemctl restart docker
 ```
 
-配置kubernetes阿里云yum源
 
-```shell
+
+### 安装kubeadm、kubelet、kubectl  
+配置kubernetes阿里云yum源
+```
 cat  /etc/yum.repos.d/kubenetes.repo 
 [kubernetes]
 name=Kubernetes Repo
@@ -107,7 +109,7 @@ enabled=1
 gpgcheck=0
 ```
 
-### 安装kubeadm、kubelet、kubectl
+安装对应的版本软件  
 ```
 yum install -y kubelet-1.16.0-0 kubeadm-1.16.0-0 kubectl-1.16.0-0 --disableexcludes=kubernetes
 ```
@@ -127,7 +129,6 @@ echo "127.0.0.1 apiserver.k8s" >> /etc/hosts
 cat > kubeadm-config.yaml <<EOF
 apiVersion: kubeadm.k8s.io/v1beta2
 kind: ClusterConfiguration
-##对应的k8s版本
 kubernetesVersion: v1.16.0
 imageRepository: registry.cn-hangzhou.aliyuncs.com/google_containers
 controlPlaneEndpoint: "apiserver.k8s:6443"
@@ -144,7 +145,7 @@ mode: ipvs
 ```
 
 > 下载初始化所需的镜像  
-``
+```
 kubeadm config images pull --config kubeadm-config.yaml
 ```
 > 执行初始化  
